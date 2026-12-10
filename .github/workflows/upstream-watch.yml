@@ -1,0 +1,50 @@
+name: Weekly upstream watch
+
+on:
+  schedule:
+    # Monday 11:17 Asia/Shanghai
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  upstream:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check upstream changes
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: npm run check-upstream -- audit-output
+      - name: Upload upstream report
+        uses: actions/upload-artifact@v4
+        with:
+          name: weekly-upstream-diff
+          path: audit-output/
+          retention-days: 90
+      - name: Create or update upstream issue
+        if: ${{ hashFiles('audit-output/upstream-diff.json') != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(jq -r '.hasChanges' audit-output/upstream-diff.json)" != "true" ]; then
+            echo "上游无新提交，不创建 Issue。"
+            exit 0
+          fi
+          gh label create upstream --color 2563eb --description "上游差异与选择性吸收" --force
+          title="上游 fq-book 有新提交待审查"
+          issue_number="$(gh issue list --state open --label upstream --search "$title in:title" --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -n 1)"
+          if [ -n "$issue_number" ]; then
+            gh issue edit "$issue_number" --body-file audit-output/upstream-diff.md
+            gh issue comment "$issue_number" --body "上游差异报告已更新。只人工选择性吸收，不自动合并。"
+          else
+            gh issue create --title "$title" --label upstream --body-file audit-output/upstream-diff.md
+          fi
