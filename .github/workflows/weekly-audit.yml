@@ -38,7 +38,7 @@ jobs:
         run: |
           gh label create maintenance --color 0f766e --description "资源维护与巡检" --force
           title="每周资源巡检报告"
-          issue_number="$(gh issue list --state open --label maintenance --search "$title in:title" --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -n 1)"
+          issue_number="$(gh issue list --state open --label maintenance --json number,title --jq '.[] | select(.title == "每周资源巡检报告") | .number' | head -n 1)"
           if [ -n "$issue_number" ]; then
             gh issue edit "$issue_number" --body-file audit-output/link-audit.md
             gh issue comment "$issue_number" --body "新的每周巡检报告已更新到 Issue 正文，完整 JSON 见本次 Actions artifact。"

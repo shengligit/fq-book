@@ -41,7 +41,7 @@ jobs:
           fi
           gh label create upstream --color 2563eb --description "上游差异与选择性吸收" --force
           title="上游 fq-book 有新提交待审查"
-          issue_number="$(gh issue list --state open --label upstream --search "$title in:title" --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -n 1)"
+          issue_number="$(gh issue list --state open --label upstream --json number,title --jq '.[] | select(.title == "上游 fq-book 有新提交待审查") | .number' | head -n 1)"
           if [ -n "$issue_number" ]; then
             gh issue edit "$issue_number" --body-file audit-output/upstream-diff.md
             gh issue comment "$issue_number" --body "上游差异报告已更新。只人工选择性吸收，不自动合并。"
