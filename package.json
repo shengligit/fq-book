@@ -1,0 +1,1 @@
+{"description":"精选、结构化、可巡检的中文网络与数字工具资源库","engines":{"node":">=20"},"name":"fq-book","private":true,"scripts":{"build":"node scripts/build.mjs","check-links":"node scripts/check-links.mjs","check-upstream":"node scripts/check-upstream.mjs","validate":"node scripts/validate.mjs"},"type":"module","version":"2.0.0"}

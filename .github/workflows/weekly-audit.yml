@@ -1,0 +1,47 @@
+name: Weekly link audit
+
+on:
+  schedule:
+    # Monday 10:17 Asia/Shanghai
+    - cron: '17 2 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate resource data
+        run: npm run validate
+      - name: Check links and repositories
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: npm run check-links -- audit-output
+      - name: Upload audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: weekly-link-audit
+          path: audit-output/
+          retention-days: 90
+      - name: Create or update audit issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh label create maintenance --color 0f766e --description "资源维护与巡检" --force
+          title="每周资源巡检报告"
+          issue_number="$(gh issue list --state open --label maintenance --search "$title in:title" --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -n 1)"
+          if [ -n "$issue_number" ]; then
+            gh issue edit "$issue_number" --body-file audit-output/link-audit.md
+            gh issue comment "$issue_number" --body "新的每周巡检报告已更新到 Issue 正文，完整 JSON 见本次 Actions artifact。"
+          else
+            gh issue create --title "$title" --label maintenance --body-file audit-output/link-audit.md
+          fi
